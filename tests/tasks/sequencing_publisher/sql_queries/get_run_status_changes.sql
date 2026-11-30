@@ -27,7 +27,7 @@ ON (
 )
 
 -- join to irods_location, left join in case it doesn't exist
-LEFT JOIN seq_product_irods_locations irods ON irods.id_product=product_metrics.id_iseq_product
+LEFT JOIN {mlwh_db}.seq_product_irods_locations irods ON irods.id_product=product_metrics.id_iseq_product
 
 -- join to stock plate received into SeqOps, using left join in case it doesn't exist
 LEFT JOIN (

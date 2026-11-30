@@ -7,7 +7,10 @@ from mysql.connector.errors import DatabaseError
 
 from janitor.db.database import Database
 from janitor.helpers.mlwh_helpers import make_sample_sequence_message_dicts
-from janitor.tasks.sequencing_publisher.main import get_and_publish_sequencing_run_status_changes
+from janitor.tasks.sequencing_publisher.main import (
+    _format_run_status_query,
+    get_and_publish_sequencing_run_status_changes,
+)
 from janitor.types import SampleSequenceMessage
 from tests.data.sequencing_publisher_entries import Entries
 from tests.types import (
@@ -358,3 +361,22 @@ def test_given_error_when_publishing_to_rabbit_then_check_task_fails(
         )
 
     assert mock_error.has_calls([call("[TASK_FAILED]")])
+
+
+def test_given_db_names_in_config_when_formatting_query_then_check_names_substituted():
+    class FakeConfig:
+        SEQUENCING_PUBLISHER_RUN_STATUS_QUERY = (
+            "./janitor/tasks/sequencing_publisher/sql_queries/get_run_status_changes.sql"
+        )
+        MLWH_DB = {"db_name": "uat_mlwh"}
+        MLWH_EVENTS_DB = {"db_name": "uat_mlwh_events"}
+
+    query = _format_run_status_query(FakeConfig)
+
+    assert "`uat_mlwh`.iseq_flowcell" in query
+    assert "`uat_mlwh`.seq_product_irods_locations" in query
+    assert "`uat_mlwh_events`.events" in query
+    assert "{" not in query and "}" not in query
+    assert "mlwarehouse." not in query
+    assert "mlwh_events." not in query
+    assert "%(latest_timestamp)s" in query
